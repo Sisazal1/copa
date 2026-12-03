@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a0a0b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Copa">
+  <meta name="robots" content="noindex">
+  <meta name="pulso-host" content="pages">
+  <meta name="description" content="Registro rápido de bebidas y estimación experimental de alcohol en sangre.">
+  <link rel="manifest" href="copa.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preload" href="fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="copa.css">
+  <title>Alcohol · Pulso</title>
+</head>
+<body>
+  <a class="skip" href="#main">Saltar al contenido</a>
+  <header class="bar">
+    <span class="brand">Pulso</span>
+    <span class="crumb">Alcohol</span>
+    <button type="button" class="link-btn" id="open-profile">Tus datos</button>
+  </header>
+
+  <main id="main" class="copa">
+    <p class="notice" role="note">Estimación experimental a partir de lo que registras. La banda no mide alcohol y esto no sirve para saber si puedes conducir.</p>
+    <p class="sync" id="sync" role="status" hidden></p>
+    <button type="button" class="link-btn pc-link" id="open-pc" hidden>Conectar con el PC</button>
+
+    <section class="est" aria-labelledby="est-h">
+      <div id="est" aria-live="polite"><p class="muted">Cargando…</p></div>
+      <div id="est-chart" class="est-chart"></div>
+    </section>
+
+    <section aria-labelledby="add-h">
+      <h2 id="add-h">Añadir bebida</h2>
+      <div class="presets" id="presets"></div>
+      <button type="button" class="btn ghost wide" id="open-other">Otra bebida…</button>
+    </section>
+
+    <section aria-labelledby="fed-h">
+      <h2 id="fed-h">¿Has comido algo?</h2>
+      <div class="seg fed" role="group" aria-labelledby="fed-h" id="fed">
+        <button type="button" data-fed="no" aria-pressed="false">Nada</button>
+        <button type="button" data-fed="poco" aria-pressed="false">Algo</button>
+        <button type="button" data-fed="si" aria-pressed="false">Comida</button>
+      </div>
+      <p class="hint">Con comida el alcohol pasa más despacio. Si no lo marcas, la franja es más ancha.</p>
+    </section>
+
+    <section aria-labelledby="list-h">
+      <h2 id="list-h">Esta vez</h2>
+      <div class="panel list" id="drinks"></div>
+      <div class="row-actions">
+        <button type="button" class="btn" id="open-reading">Añadir lectura del alcoholímetro</button>
+        <button type="button" class="btn ghost" id="end-ep">Terminé de beber</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="hist-h">
+      <h2 id="hist-h">Episodios anteriores</h2>
+      <div class="panel list" id="history"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-msg"></span><button type="button" id="toast-undo" hidden>Deshacer</button></div>
+
+  <dialog id="d-other" aria-labelledby="d-other-h">
+    <form method="dialog" class="dlg" id="f-other" novalidate>
+      <h2 id="d-other-h">Otra bebida</h2>
+      <label>Qué es<input name="kind" autocomplete="off" maxlength="40" placeholder="Vermut, sidra…"></label>
+      <div class="two">
+        <label>Cantidad (ml)<input name="ml" inputmode="decimal" required></label>
+        <label>Graduación (%)<input name="abv" inputmode="decimal" required></label>
+      </div>
+      <div class="two">
+        <label>Empecé<input name="start" type="time"></label>
+        <label>Terminé <span class="opt">(opcional)</span><input name="end" type="time"></label>
+      </div>
+      <p class="err" role="alert"></p>
+      <div class="dlg-actions"><button value="cancel" formnovalidate class="btn ghost">Cancelar</button><button value="ok" class="btn primary">Añadir</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="d-reading" aria-labelledby="d-reading-h">
+    <form method="dialog" class="dlg" id="f-reading" novalidate>
+      <h2 id="d-reading-h">Lectura del alcoholímetro</h2>
+      <p class="hint">Espera 15 minutos desde el último trago; si no, la boca falsea la lectura.</p>
+      <div class="two">
+        <label>Lectura<input name="value" inputmode="decimal" required></label>
+        <label>Unidad<select name="unit"><option value="pct">% BAC (BACtrack)</option><option value="mgL">mg/L en aire</option><option value="gL">g/L en sangre</option></select></label>
+      </div>
+      <label>Hora<input name="t" type="time"></label>
+      <p class="err" role="alert"></p>
+      <div class="dlg-actions"><button value="cancel" formnovalidate class="btn ghost">Cancelar</button><button value="ok" class="btn primary">Guardar</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="d-profile" aria-labelledby="d-profile-h">
+    <form method="dialog" class="dlg" id="f-profile" novalidate>
+      <h2 id="d-profile-h">Tus datos</h2>
+      <p class="hint">La fórmula de agua corporal (Watson) los necesita. Se guardan en este iPhone y en tu PC cuando se conecta.</p>
+      <fieldset class="seg-radio"><legend>Sexo biológico</legend>
+        <label><input type="radio" name="sex" value="m"> Hombre</label>
+        <label><input type="radio" name="sex" value="f"> Mujer</label>
+      </fieldset>
+      <div class="three">
+        <label>Edad<input name="age" inputmode="numeric" required></label>
+        <label>Altura (cm)<input name="height" inputmode="numeric" required></label>
+        <label>Peso (kg)<input name="weight" inputmode="decimal" required></label>
+      </div>
+      <p class="err" role="alert"></p>
+      <div class="dlg-actions"><button value="cancel" formnovalidate class="btn ghost">Cancelar</button><button value="ok" class="btn primary">Guardar</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="d-pc" aria-labelledby="d-pc-h">
+    <form method="dialog" class="dlg" id="f-pc" novalidate>
+      <h2 id="d-pc-h">Conectar con el PC</h2>
+      <p class="hint">Opcional. Con Tailscale activo y el PC encendido, lo que apuntes aquí se copia al PC. Sin esto, Copa funciona igual solo en el iPhone. Deja los dos campos vacíos para desconectar.</p>
+      <label>Dirección de Tailscale<input name="url" type="url" inputmode="url" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://nombre-del-pc.xxxx.ts.net"></label>
+      <label>Llave<input name="key" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+      <p class="err" role="alert"></p>
+      <div class="dlg-actions"><button value="cancel" formnovalidate class="btn ghost">Cancelar</button><button value="ok" class="btn primary">Guardar</button></div>
+    </form>
+  </dialog>
+
+  <script src="copa.js" type="module"></script>
+</body>
+</html>
