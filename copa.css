@@ -94,5 +94,5 @@ dialog::backdrop { background: #000c; }
 
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
 @media (max-width: 359px) { .three { grid-template-columns: 1fr 1fr; } }
-.pc-link { margin: 4px 0 0; padding: 0; }
+.pc-link { display: block; margin: 14px auto 0; }
 .pc-link[hidden] { display: none; }
