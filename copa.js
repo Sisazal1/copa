@@ -4,6 +4,7 @@
 import { simulate, summarize, grams, toGL, ms, GAP_H } from './bac.js';
 import { HOSTED, datos } from './cifrado.js';
 import { impact as impactOf, summary as summaryOf, episodeNights } from './impacto.js';
+import { addEntry, removeEntry, desde, CATEGORIAS } from './registro.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,10 +19,14 @@ const nowISO = () => isoOf(Date.now());
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 // Igual que PRESETS en server.py: si el iPhone nunca llegó a hablar con el PC, los botones siguen ahí.
 const DEFAULT_PRESETS = [
-  { id: 'cana', label: 'Caña', ml: 250, abv: 5, min: 20 }, { id: 'tercio', label: 'Tercio', ml: 330, abv: 5, min: 25 },
-  { id: 'pinta', label: 'Pinta', ml: 500, abv: 5, min: 30 }, { id: 'vino', label: 'Copa de vino', ml: 150, abv: 13, min: 25 },
-  { id: 'cubata', label: 'Cubata', ml: 50, abv: 40, min: 30 }, { id: 'chupito', label: 'Chupito', ml: 30, abv: 40, min: 1 },
+  { id: 'cana', label: 'Caña', ml: 250, abv: 5, min: 20, cat: 'cerveza' }, { id: 'tercio', label: 'Tercio', ml: 330, abv: 5, min: 25, cat: 'cerveza' },
+  { id: 'pinta', label: 'Pinta', ml: 500, abv: 5, min: 30, cat: 'cerveza' }, { id: 'vino', label: 'Copa de vino', ml: 150, abv: 13, min: 25, cat: 'vino' },
+  { id: 'cubata', label: 'Cubata', ml: 50, abv: 40, min: 30, cat: 'destilado' }, { id: 'chupito', label: 'Chupito', ml: 30, abv: 40, min: 1, cat: 'destilado' },
 ];
+// Mis bebidas: las que guardas con «Guardar en mis bebidas». Viven en este iPhone.
+const KF = 'pulso-favoritas';
+const favoritas = () => read(KF, []);
+const todasLasBebidas = () => [...presetsOf(S || {}), ...favoritas()];
 
 /* ---------- almacenamiento del iPhone ---------- */
 const SK = 'pulso-estado', QK = 'pulso-cola', FK = 'pulso-comida';
@@ -91,24 +96,24 @@ async function doSync() {
 /* ---------- vista: lo último del PC + lo que el iPhone tiene en cola ---------- */
 const presetsOf = (st) => (st?.presets?.length ? st.presets : DEFAULT_PRESETS);
 
-function drinkFrom(body, presets) {
-  const p = body.preset ? presets.find((x) => x.id === body.preset) : null;
-  const kind = p ? p.label : (String(body.kind || '').trim().slice(0, 40) || 'Bebida');
-  const ml = p ? p.ml : body.ml, abv = p ? p.abv : body.abv, min = p ? p.min : 20;
-  return { client_id: body.client_id, kind, ml, abv, start: body.start, end: body.end || isoOf(ms(body.start) + min * 60000) };
+function drinkFrom(body) {
+  const kind = String(body.kind || '').trim().slice(0, 40) || 'Bebida';
+  const min = body.min || 20;
+  return { client_id: body.client_id, kind, cat: body.cat || 'otra', ml: body.ml, abv: body.abv, start: body.start,
+    end: body.end || isoOf(ms(body.start) + min * 60000) };
 }
 const lastEnd = (ep) => ep.drinks.reduce((a, d) => (d.end > a ? d.end : a), '');
 
 function view() {
   const V = S ? structuredClone(S) : { profile: null, presets: DEFAULT_PRESETS, episode: null, history: [] };
-  V.presets = presetsOf(V);
+  V.presets = [...presetsOf(V), ...favoritas()];
   let ep = V.episode;
   if (ep && !ep.end && ep.drinks.length && Date.now() - ms(lastEnd(ep)) > GAP_H * 3600e3) ep.end = lastEnd(ep);
   for (const op of queue()) {
     const b = op.body;
     if (op.path === '/api/drink') {
       if (ep?.drinks.some((d) => d.client_id && d.client_id === b.client_id)) continue;   // ya llegó al PC
-      const d = { ...drinkFrom(b, V.presets), pending: op.qid };
+      const d = { ...drinkFrom(b), pending: op.qid };
       if (!ep || ep.end || (ep.drinks.length && ms(d.start) - ms(lastEnd(ep)) > GAP_H * 3600e3)) {
         if (ep?.drinks.length && !ep.id) {   // el episodio anterior pasa al historial del iPhone
           V.history = [{ id: null, start: ep.start, end: ep.end || lastEnd(ep), n: ep.drinks.length,
@@ -198,6 +203,7 @@ function commit(path, body, label) {
 }
 
 function removeDrink(d) {                   // pendiente: se borra de la cola; ya en el PC: se pide borrarla
+  if (d.client_id) removeEntry(d.client_id);   // el registro del iPhone (resumen) también la quita
   if (d.pending) unqueue(d.pending);
   else commit('/api/drink/delete', { id: d.id }, `quitar ${d.kind}`);
   render();
@@ -210,8 +216,13 @@ function removeReading(r) {
 
 function addDrink(body, label) {
   const before = view().episode;
+  if (body.preset) {                       // botón: se resuelve aquí para que el registro sepa tipo, ml y %
+    const p = todasLasBebidas().find((x) => x.id === body.preset) || DEFAULT_PRESETS[0];
+    body = { kind: p.label, cat: p.cat || 'otra', ml: p.ml, abv: p.abv, min: p.min, start: body.start };
+  }
   body = { ...body, start: body.start || nowISO(), client_id: body.client_id || newId() };
   const cid = commit('/api/drink', body, label);
+  addEntry({ cid, start: body.start, end: drinkFrom(body).end, kind: body.kind, cat: body.cat, ml: body.ml, abv: body.abv });
   const fed = read(FK, null);
   if (fed && !(before?.open)) { commit('/api/episode/fed', { fed }, 'comida'); localStorage.removeItem(FK); }
   toast(`Añadido: ${label} · ${hhmm(body.start)}`, { action: () => undoDrink(cid) });
@@ -378,7 +389,7 @@ function list(ep) {
   box.querySelectorAll('[data-drink]').forEach((b) => b.addEventListener('click', () => {
     const d = ep.drinks[Number(b.dataset.drink)];
     removeDrink(d);
-    if (!d.pending) toast(`Quitado: ${d.kind}`, { action: () => addDrink({ kind: d.kind, ml: d.ml, abv: d.abv, start: d.start, end: d.end }, d.kind) });
+    if (!d.pending) toast(`Quitado: ${d.kind}`, { action: () => addDrink({ kind: d.kind, cat: d.cat, ml: d.ml, abv: d.abv, start: d.start, end: d.end }, d.kind) });
     else toast(`Quitado: ${d.kind}`);
   }));
   box.querySelectorAll('[data-read]').forEach((b) => b.addEventListener('click', () => {
@@ -440,11 +451,12 @@ function atToday(hm) {   // "HH:MM" → ISO local; si queda en el futuro, era de
 const range = (v, lo, hi, what) => (v < lo || v > hi ? `${what} está fuera de rango (${nf(lo, lo % 1 ? 1 : 0)}–${nf(hi, hi % 1 ? 1 : 0)}).` : '');
 
 function openDlg(id) {
+  if (id === 'd-favs') { renderFavs(); $(id).showModal(); return; }
   const d = $(id), f = d.querySelector('form');
   f.querySelector('.err').textContent = '';
   f.querySelectorAll('[aria-invalid]').forEach((i) => i.removeAttribute('aria-invalid'));
   const now = clock(Date.now());
-  if (id === 'd-other') { f.start.value = now; f.end.value = ''; }
+  if (id === 'd-other') { f.start.value = now; f.end.value = ''; f.fav.checked = false; f.cat.value = 'cerveza'; }
   if (id === 'd-reading') f.t.value = now;
   const p = view().profile;
   if (id === 'd-pc') { f.url.value = PC?.url || ''; f.key.value = PC?.key || ''; }
@@ -477,12 +489,16 @@ function wire(id, build) {
 
 wire('d-other', (f) => {
   const ml = dec(f.ml.value), abv = dec(f.abv.value), start = atToday(f.start.value) || nowISO(), end = atToday(f.end.value);
-  const kind = f.kind.value.trim() || 'Bebida';
+  const kind = f.kind.value.trim() || 'Bebida', cat = f.cat.value;
   const p = range(ml, 1, 2000, 'La cantidad en ml') || range(abv, 0.1, 96, 'La graduación')
     || (grams(ml, abv) > 120 ? `Eso son ${nf(grams(ml, abv), 0)} g de alcohol en una sola bebida. Revisa los ml y el %.` : '')
     || (end && end < start ? 'La hora de fin es anterior a la de inicio.' : '');
   if (p) return p;
-  addDrink({ kind, ml, abv, start, end }, kind);
+  if (f.fav.checked) {                       // se guarda como favorita para la próxima vez
+    const min = end ? Math.max(1, Math.round((ms(end) - ms(start)) / 60000)) : 20;
+    write(KF, [...favoritas().filter((x) => x.label !== kind), { id: `fav-${newId()}`, label: kind, ml, abv, min, cat }]);
+  }
+  addDrink({ kind, cat, ml, abv, start, end }, kind);
   return '';
 });
 wire('d-reading', (f) => {
@@ -516,6 +532,18 @@ wire('d-pc', (f) => {
   return '';
 });
 
+function renderFavs() {
+  const fs = favoritas();
+  $('favs-list').innerHTML = fs.length ? fs.map((x) => `<div class="drink"><strong>${esc(x.label)}</strong>
+    <span class="meta">${nf(x.ml, 0)} ml · ${nf(x.abv, 1).replace(',0', '')} % · ${esc(CATEGORIAS[x.cat] || x.cat)}</span>
+    <button type="button" data-fav="${esc(x.id)}" aria-label="Quitar ${esc(x.label)} de mis bebidas">Quitar</button></div>`).join('')
+    : '<p class="empty muted">Aún no tienes bebidas guardadas. Al añadir una bebida, marca «Guardar en mis bebidas».</p>';
+  $('favs-list').querySelectorAll('[data-fav]').forEach((b) => b.addEventListener('click', () => {
+    write(KF, favoritas().filter((x) => x.id !== b.dataset.fav)); renderFavs(); render();
+  }));
+}
+$('open-favs').onclick = () => openDlg('d-favs');
+
 /* ---------- controles fijos ---------- */
 $('open-other').onclick = () => openDlg('d-other');
 $('open-reading').onclick = () => openDlg('d-reading');
@@ -539,6 +567,7 @@ addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidt
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 addEventListener('online', () => sync());
 setInterval(() => { if (!document.hidden) { render(); sync(); } }, 60000);
+desde();                                       // primer uso: desde aquí el registro está completo
 if (S || queue().length) render();             // al instante con lo guardado en el iPhone; la 1.ª vez, espera al PC
 sync();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
