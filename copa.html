@@ -24,6 +24,7 @@
   <a class="skip" href="#main">Saltar al contenido</a>
   <header class="bar">
     <a class="nav-link" href="./">← Pulso</a>
+    <a class="nav-link" href="resumen.html">Resumen</a>
     <span class="brand">Copa</span>
     <button type="button" class="link-btn" id="open-profile">Tus datos</button>
   </header>
@@ -41,6 +42,7 @@
       <h2 id="add-h">Añadir bebida</h2>
       <div class="presets" id="presets"></div>
       <button type="button" class="btn ghost wide" id="open-other">Otra bebida…</button>
+      <button type="button" class="link-btn" id="open-favs">Editar mis bebidas</button>
     </section>
 
     <section aria-labelledby="fed-h">
@@ -76,6 +78,7 @@
     <form method="dialog" class="dlg" id="f-other" novalidate>
       <h2 id="d-other-h">Otra bebida</h2>
       <label>Qué es<input name="kind" autocomplete="off" maxlength="40" placeholder="Vermut, sidra…"></label>
+      <label>Tipo<select name="cat"><option value="cerveza">Cerveza</option><option value="vino">Vino</option><option value="espumoso">Champagne / cava</option><option value="destilado">Destilado</option><option value="coctel">Cóctel</option><option value="otra">Otra</option></select></label>
       <div class="two">
         <label>Cantidad (ml)<input name="ml" inputmode="decimal" required></label>
         <label>Graduación (%)<input name="abv" inputmode="decimal" required></label>
@@ -84,6 +87,7 @@
         <label>Empecé<input name="start" type="time"></label>
         <label>Terminé <span class="opt">(opcional)</span><input name="end" type="time"></label>
       </div>
+      <label class="check"><input type="checkbox" name="fav"> Guardar en mis bebidas</label>
       <p class="err" role="alert"></p>
       <div class="dlg-actions"><button value="cancel" formnovalidate class="btn ghost">Cancelar</button><button value="ok" class="btn primary">Añadir</button></div>
     </form>
@@ -121,6 +125,14 @@
       <p class="hint pc-state" id="pc-state" hidden></p>
       <button type="button" class="link-btn pc-link" id="open-pc" hidden>Ajustes de la copia en el PC</button>
     </form>
+  </dialog>
+
+  <dialog id="d-favs" aria-labelledby="d-favs-h">
+    <div class="dlg">
+      <h2 id="d-favs-h">Mis bebidas</h2>
+      <div class="panel list" id="favs-list"></div>
+      <div class="dlg-actions"><button type="button" class="btn primary" onclick="this.closest('dialog').close()">Cerrar</button></div>
+    </div>
   </dialog>
 
   <dialog id="d-pc" aria-labelledby="d-pc-h">
