@@ -105,3 +105,33 @@ dialog::backdrop { background: #000c; }
 .imp .imp-base { grid-column: 1 / -1; font-size: 13px; color: var(--ink-2); }
 .imp .imp-peor .imp-base { color: var(--warn); }
 .imp-sum { margin: 12px 0; }
+/* Registro, favoritas y resumen */
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; color: var(--ink-2); }
+.check input { width: 22px; height: 22px; accent-color: var(--ink); }
+#favs-list { margin-top: 12px; }
+/* Resumen (Personal Alcohol Intelligence) */
+.resumen .seg { display: flex; width: 100%; }
+.resumen .seg button { flex: 1 1 0; min-width: 0; padding: 0 6px; }
+.nav-periodo { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.nav-periodo .btn { min-width: 48px; padding: 0; font-size: 22px; }
+.rango-txt { flex: 1; text-align: center; font-weight: 650; font-size: 17px; margin: 0; }
+.rango-fechas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.rango-fechas label { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
+.rango-fechas input { min-height: 44px; border-radius: 12px; border: 0; background: var(--s2); color: var(--ink); padding: 0 10px; font: 500 16px var(--text); }
+.filas { margin: 0; }
+.filas .fila { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--line); }
+.filas .fila:first-child { border-top: 0; }
+.filas dt { font-size: 14px; color: var(--ink-2); }
+.filas dd { margin: 0; font-size: 15px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.filas .muted { display: block; font-size: 12px; font-weight: 400; }
+.barra { display: grid; grid-template-columns: minmax(84px, 30%) 1fr; gap: 4px 10px; align-items: center; min-height: 36px; padding: 4px 0; }
+.barra-k { font-size: 14px; color: var(--ink); }
+.barra-track { display: block; height: 10px; border-radius: 999px; background: var(--s2); overflow: hidden; }
+.barra-fill { display: block; height: 100%; border-radius: 999px; background: var(--strain); }
+.barra-v { grid-column: 2; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ajustes summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; font-size: 15px; }
+.ajustes .equiv { border: 0; padding: 10px 0; margin: 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+.ajustes .equiv legend { grid-column: 1 / -1; font-size: 14px; color: var(--ink); padding: 0; margin-bottom: 4px; }
+.ajustes .equiv label, .unidad { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
+.ajustes input, .unidad input { min-height: 44px; border-radius: 12px; border: 0; background: var(--s2); color: var(--ink); padding: 0 10px; font: 500 16px var(--text); font-variant-numeric: tabular-nums; }
+.unidad { margin-top: 12px; }
