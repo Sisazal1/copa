@@ -29,7 +29,10 @@ let link = 'desconocido';        // 'ok' | 'sin-red' | 'llave' | 'solo'
 // Copia publicada (GitHub Pages): no hay PC detrás; si lo conectas, se le habla por su dirección de Tailscale con la llave.
 const HOSTED = !!document.querySelector('meta[name="pulso-host"]');
 const PK = 'pulso-pc';
-let PC = read(PK, null);         // { url, key } — solo en la copia publicada
+// La copia publicada trae la dirección de Tailscale del PC: el iPhone entra con su cuenta de Tailscale, sin llave.
+const DEFAULT_PC = document.querySelector('meta[name="pulso-pc"]')?.content || '';
+let PC = read(PK, null) || (HOSTED && DEFAULT_PC ? { url: DEFAULT_PC, key: '' } : null);   // { url, key }
+const LK = 'pulso-copia';        // última vez que el PC recibió todo
 let toastTimer = 0;
 
 const queue = () => read(QK, []).map((op) => (op.path ? op : { ...op, path: '/api/drink' }));   // colas antiguas: solo bebidas
@@ -44,11 +47,12 @@ const unqueue = (qid) => saveQ(queue().filter((op) => op.qid !== qid));
 /* ---------- red ---------- */
 async function api(path, body) {
   if (HOSTED && !PC) throw Object.assign(new Error('Sin PC conectado'), { offline: true, solo: true });
-  const key = HOSTED ? { 'X-Pulso-Token': PC.key } : {};
+  const key = HOSTED && PC.key ? { 'X-Pulso-Token': PC.key } : {};
   let r;
   try {
-    r = await fetch(HOSTED ? PC.url + path : path, body === undefined ? { cache: 'no-store', headers: key } : {
-      method: 'POST', headers: { 'Content-Type': 'application/json', ...key }, body: JSON.stringify(body),
+    const signal = AbortSignal.timeout?.(8000);   // PC dormido o Tailscale apagado: no colgar la cola
+    r = await fetch(HOSTED ? PC.url + path : path, body === undefined ? { cache: 'no-store', headers: key, signal } : {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...key }, body: JSON.stringify(body), signal,
     });
   } catch { throw Object.assign(new Error('Sin conexión con el PC'), { offline: true }); }
   let j = {};
@@ -73,8 +77,9 @@ async function doSync() {
     }
     S = await api('/api/alcohol');
     write(SK, S);
+    write(LK, Date.now());
     link = 'ok';
-    if (sent && wasOff) toast(`${sent} ${sent === 1 ? 'cambio guardado en el iPhone enviado' : 'cambios guardados en el iPhone enviados'} al PC.`);
+    if (sent && wasOff && !HOSTED) toast(`${sent} ${sent === 1 ? 'cambio guardado en el iPhone enviado' : 'cambios guardados en el iPhone enviados'} al PC.`);
   } catch (e) {
     link = e.solo ? 'solo' : e.status === 401 ? 'llave' : e.offline ? 'sin-red' : link;
     if (!e.offline && e.status !== 401) toast(e.message, { error: true });
@@ -234,8 +239,15 @@ function status(V) {
       : 'Este aparato no tiene la llave del PC. Lo apuntado se guarda aquí; recarga la página para escribirla.')
     : link === 'sin-red' ? `Sin conexión con el PC: todo se calcula y se guarda en el iPhone.${n ? ` ${cambios} se enviarán solos.` : ''}`
       : n && link === 'ok' ? `Enviando ${cambios} al PC…` : '';
-  el.textContent = txt;
-  el.hidden = !txt;
+  el.textContent = HOSTED ? '' : txt;            // la copia publicada no habla del PC: copia sola, en silencio
+  el.hidden = HOSTED || !txt;
+  const pc = $('pc-state');
+  if (pc) {
+    const last = read(LK, 0);
+    pc.textContent = !PC ? 'Copia en el PC: desactivada.'
+      : n ? `${cambios} esperan al PC. Se copian solos cuando el iPhone tenga Tailscale encendido y el PC esté despierto.`
+        : last ? `Copia en el PC al día (última: ${dlong(isoOf(last))}, ${clock(last)}).` : 'Copia en el PC: aún no ha conectado nunca.';
+  }
 }
 
 function estimate(V) {
@@ -368,11 +380,32 @@ function list(ep) {
   }));
 }
 
+/* Fase 2: la noche siguiente frente a tu normal (datos de Garmin ya medidos; lo calcula el PC). */
+const FLAG = { peor: 'peor que tu normal', mejor: 'mejor que tu normal', normal: 'dentro de tu normal' };
+const mval = (m, v) => `${nf(v, m.unit === 'h' ? 1 : 0)}${m.unit ? ` ${m.unit}` : ''}`;
+function impactHtml(imp) {
+  if (!imp) return '';
+  if (imp.pending) return `<p class="imp-note">Noche siguiente: ${esc(imp.pending)}</p>`;
+  if (!imp.metrics.length) return '';
+  return `<p class="imp-note">Esa noche (${esc(dlong(imp.night))}), frente a tus noches normales:</p><ul class="imp">${imp.metrics.map((m) => `<li class="imp-${m.flag || 'nd'}">
+      <span>${esc(m.label)}</span><b>${mval(m, m.value)}</b>
+      <span class="imp-base">${m.base == null ? 'aún sin línea base' : `normal ${mval(m, m.base)} · ${FLAG[m.flag]}`}</span></li>`).join('')}</ul>`;
+}
+function summaryHtml(sm) {
+  if (!sm) return '';
+  if (!sm.metrics.length) return sm.episodes ? `<p class="hint">Con ${sm.needed} noches con datos de Garmin verás la media de cómo te afecta el alcohol (llevas ${sm.episodes}).</p>` : '';
+  return `<div class="panel imp-sum"><p class="imp-note">De media en tus ${sm.episodes} noches con alcohol, frente a tu normal:</p><ul class="imp">${sm.metrics.map((m) => {
+    const worse = m.delta * m.sign < 0;
+    return `<li class="imp-${worse ? 'peor' : 'mejor'}"><span>${esc(m.label)}</span><b>${m.delta > 0 ? '+' : ''}${mval(m, m.delta)}</b>
+      <span class="imp-base">peor de lo normal en ${m.worse} de ${m.n} noches</span></li>`;
+  }).join('')}</ul><p class="hint">Es una asociación: esas noches también puede influir dormir tarde, el ejercicio o estar enfermo.</p></div>`;
+}
 function history(V) {
-  const past = (V.history || []).filter((h) => h.id !== V.episode?.id);
+  const past = (V.history || []).filter((h) => !(V.episode?.open && h.id === V.episode.id));
+  $('imp-sum').innerHTML = summaryHtml(V.impact_summary);
   $('history').innerHTML = past.length
-    ? past.map((h) => `<div class="drink"><strong>${esc(dlong(h.start))}</strong>
-        <span class="meta">${hhmm(h.start)}${h.end ? `–${hhmm(h.end)}` : ''} · ${h.n} ${h.n === 1 ? 'bebida' : 'bebidas'} · ${nf(h.g || 0, 0)} g de alcohol</span></div>`).join('')
+    ? past.map((h) => `<div class="drink hist"><strong>${esc(dlong(h.start))}</strong>
+        <span class="meta">${hhmm(h.start)}${h.end ? `–${hhmm(h.end)}` : ''} · ${h.n} ${h.n === 1 ? 'bebida' : 'bebidas'} · ${nf(h.g || 0, 0)} g de alcohol</span>${impactHtml(h.impact)}</div>`).join('')
     : '<p class="empty muted">Aún no hay episodios anteriores.</p>';
 }
 
@@ -456,9 +489,8 @@ wire('d-profile', (f) => {
 
 wire('d-pc', (f) => {
   const url = f.url.value.trim().replace(/\/+$/, ''), key = f.key.value.trim();
-  if (!url && !key) { PC = null; localStorage.removeItem(PK); link = 'solo'; render(); toast('PC desconectado: todo sigue en este iPhone'); return ''; }
+  if (!url && !key) { PC = null; write(PK, null); link = 'solo'; render(); toast('Copia en el PC desactivada: todo sigue en este iPhone'); return ''; }
   if (!/^(https:\/\/[^/\s]+|http:\/\/(127\.0\.0\.1|localhost)(:\d+)?)$/.test(url)) return 'La dirección empieza por https:// y no lleva nada después del nombre (copia la de Tailscale).';
-  if (!key) return 'Falta la llave (archivo .pulso-token del PC).';
   PC = { url, key }; write(PK, PC); link = 'desconocido';
   toast('Conectando con el PC…');
   sync();
@@ -470,6 +502,7 @@ $('open-other').onclick = () => openDlg('d-other');
 $('open-reading').onclick = () => openDlg('d-reading');
 $('open-profile').onclick = () => openDlg('d-profile');
 $('open-pc').hidden = !HOSTED;
+$('pc-state').hidden = !HOSTED;
 $('open-pc').onclick = () => { $('d-profile').close(); openDlg('d-pc'); };
 $('end-ep').onclick = () => {
   commit('/api/episode/end', { t: nowISO() }, 'cerrar episodio');
