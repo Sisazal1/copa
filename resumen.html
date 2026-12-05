@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a0a0b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Resumen">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Resumen del consumo de alcohol registrado en este iPhone.">
+  <link rel="manifest" href="copa.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="copa.css">
+  <title>Resumen · Pulso</title>
+</head>
+<body>
+  <a class="skip" href="#main">Saltar al contenido</a>
+  <header class="bar">
+    <a class="nav-link" href="copa.html">← Copa</a>
+    <span class="brand">Resumen</span>
+  </header>
+
+  <main id="main" class="copa resumen">
+    <p class="notice" role="note">Solo cuenta lo que has registrado en este iPhone. Un día sin bebidas es «sin beber» desde que empezaste a registrar; antes figura como «sin información».</p>
+
+    <div class="seg periodo" role="group" aria-label="Tipo de periodo" id="periodo">
+      <button type="button" data-tipo="dia" aria-pressed="false">Día</button>
+      <button type="button" data-tipo="semana" aria-pressed="true">Semana</button>
+      <button type="button" data-tipo="mes" aria-pressed="false">Mes</button>
+      <button type="button" data-tipo="anio" aria-pressed="false">Año</button>
+      <button type="button" data-tipo="rango" aria-pressed="false">Rango</button>
+    </div>
+
+    <div class="nav-periodo" id="nav-periodo">
+      <button type="button" class="btn ghost" id="prev" aria-label="Periodo anterior">‹</button>
+      <p class="rango-txt" id="rango-txt" aria-live="polite"></p>
+      <button type="button" class="btn ghost" id="next" aria-label="Periodo siguiente">›</button>
+    </div>
+    <div class="rango-fechas" id="rango-fechas" hidden>
+      <label>Desde<input type="date" id="f-ini"></label>
+      <label>Hasta<input type="date" id="f-fin"></label>
+    </div>
+
+    <section aria-labelledby="ind-h">
+      <h2 id="ind-h">Cifras del periodo</h2>
+      <dl class="filas" id="filas"></dl>
+      <p class="hint" id="sin-info"></p>
+    </section>
+
+    <section aria-labelledby="cmp-h">
+      <h2 id="cmp-h">Frente al periodo anterior</h2>
+      <div id="cmp"></div>
+    </section>
+
+    <section aria-labelledby="tipo-h">
+      <h2 id="tipo-h">Por tipo de bebida</h2>
+      <div id="tipos"></div>
+    </section>
+
+    <section aria-labelledby="dia-h">
+      <h2 id="dia-h">Días de la semana</h2>
+      <div id="dias"></div>
+    </section>
+
+    <section aria-labelledby="mes-h" id="sec-meses" hidden>
+      <h2 id="mes-h">Meses del año</h2>
+      <div id="meses"></div>
+    </section>
+
+    <section aria-labelledby="eq-h">
+      <h2 id="eq-h">Equivalencias y unidades</h2>
+      <details class="ajustes">
+        <summary>Cambiar las referencias</summary>
+        <p class="hint">Son referencias para contar. No dicen que dos bebidas tengan el mismo efecto.</p>
+        <div id="equiv-form"></div>
+        <label class="unidad">Gramos por unidad estándar<input type="number" id="f-unidad" min="5" max="20" step="0.5" inputmode="decimal"></label>
+      </details>
+    </section>
+
+    <section aria-labelledby="exp-h">
+      <h2 id="exp-h">Exportar</h2>
+      <p class="hint">Todo el registro en un archivo CSV, una fila por bebida.</p>
+      <button type="button" class="btn wide" id="exportar">Descargar CSV</button>
+    </section>
+  </main>
+
+  <script src="resumen.js" type="module"></script>
+</body>
+</html>
