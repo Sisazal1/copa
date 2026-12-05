@@ -1,1 +1,106 @@
-<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=copa.html"><title>Copa</title><a href="copa.html">Abrir Copa</a>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta name="pulso-host" content="pages">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a0a0b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pulso">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Recuperación, sueño y carga de la banda Garmin, frente a tu propia media.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preload" href="fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="app.css">
+  <title>Pulso</title>
+</head>
+<body>
+  <a class="skip" href="#main">Saltar al contenido</a>
+  <svg width="0" height="0" class="sr-only" aria-hidden="true">
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6" /></symbol>
+    <symbol id="i-mid" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14m6-6-6 6-6-6" /></symbol>
+    <symbol id="i-wait" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></symbol>
+  </svg>
+
+  <header class="bar">
+    <span class="brand">Pulso</span>
+    <p class="stamp"><span id="today-date">Cargando…</span><span id="updated"></span></p>
+    <span class="badge" id="demo-badge" hidden>Datos de prueba</span>
+    <a class="nav-link" href="copa.html">Copa · alcohol</a>
+  </header>
+
+  <main id="main" class="layout">
+    <section class="hero" aria-labelledby="rec-h">
+      <h1 id="rec-h" class="sr-only">Recuperación de hoy</h1>
+      <div id="hero"></div>
+    </section>
+
+    <section class="vitals" aria-labelledby="vit-h">
+      <h2 id="vit-h" class="sr-only">Qué explica la recuperación</h2>
+      <ul class="drivers" id="drivers"></ul>
+      <div class="duo" id="duo"></div>
+    </section>
+
+    <section class="coach" aria-labelledby="coach-h">
+      <h2 id="coach-h">Coach</h2>
+      <div id="insights" class="coach-body"></div>
+    </section>
+
+    <section class="s-sleep" aria-labelledby="sleep-h">
+      <div class="sec-head"><h2 id="sleep-h">Sueño</h2><p class="muted" id="sleep-date"></p></div>
+      <div class="panel" id="sleep"></div>
+    </section>
+
+    <section class="s-load" aria-labelledby="load-h">
+      <h2 id="load-h">Carga y estabilidad</h2>
+      <div class="panel" id="load"></div>
+    </section>
+
+    <section class="s-trend" aria-labelledby="trend-h">
+      <div class="sec-head">
+        <h2 id="trend-h">Tendencias</h2>
+        <div class="seg" role="group" aria-label="Periodo">
+          <button type="button" data-range="30" aria-pressed="true">30 días</button>
+          <button type="button" data-range="90" aria-pressed="false">90 días</button>
+        </div>
+      </div>
+      <div class="panel chart-panel">
+        <div class="metrics" role="group" aria-label="Métrica" id="metric-chips"></div>
+        <div class="chart-read" id="chart-read"></div>
+        <div id="chart" class="chart"></div>
+        <details class="as-table"><summary>Ver como tabla</summary><div id="chart-table"></div></details>
+      </div>
+    </section>
+
+    <section class="s-acts" aria-labelledby="act-h">
+      <h2 id="act-h">Actividades</h2>
+      <div class="panel list" id="acts"></div>
+    </section>
+
+    <section class="s-life" aria-labelledby="life-h">
+      <h2 id="life-h">Tu vida y tu cuerpo</h2>
+      <p class="muted lede">Noche siguiente frente al resto de días. Solo cuenta si hay 10 días o más en cada grupo y la diferencia es clara.</p>
+      <div class="panel list" id="life"></div>
+    </section>
+
+    <section class="s-week" aria-labelledby="week-h">
+      <h2 id="week-h">Tu semana</h2>
+      <div class="panel prose" id="weekly"></div>
+    </section>
+
+    <section class="s-cov" aria-labelledby="cov-h">
+      <h2 id="cov-h">Qué mide tu banda</h2>
+      <div class="panel" id="coverage"></div>
+    </section>
+  </main>
+
+  <div id="tip" class="tip" aria-hidden="true" hidden></div>
+  <script src="app.js" type="module"></script>
+</body>
+</html>
