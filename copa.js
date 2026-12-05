@@ -229,7 +229,7 @@ function render() {
 function status(V) {
   const el = $('sync'), n = V.pending;
   const cambios = `${n} ${n === 1 ? 'cambio' : 'cambios'}`;
-  const txt = link === 'solo' ? 'Todo se calcula y se guarda en este iPhone; no hace falta el PC.'
+  const txt = link === 'solo' ? ''
     : link === 'llave' ? (HOSTED ? 'El PC no acepta la llave. Lo apuntado se guarda aquí; revísala en «Conectar con el PC».'
       : 'Este aparato no tiene la llave del PC. Lo apuntado se guarda aquí; recarga la página para escribirla.')
     : link === 'sin-red' ? `Sin conexión con el PC: todo se calcula y se guarda en el iPhone.${n ? ` ${cambios} se enviarán solos.` : ''}`
@@ -270,12 +270,12 @@ function estimate(V) {
     el.innerHTML = `<h1 class="est-k">Aún no has empezado</h1><p class="est-sub">Tu primera bebida empieza a las ${hhmm(ep.drinks[0].start)}. ${peakTxt}.</p>`;
     return;
   }
-  const low = n.p90 < 0.01;
+  // Siempre con cifra (lo pidió Simón): franja en g/L y equivalente en % BAC. Nada de «sobrio» ni hora de «cero».
+  const rising = Date.now() < e.t0 + pk.minute * 60000;
+  const trend = rising ? `Subiendo: ${peakTxt}` : `Bajando · ${peakTxt.replace('pico estimado', 'el pico fue')}`;
   el.innerHTML = `<h1 class="est-k">Ahora · estimado, no medido</h1>
-    <p class="range">${low ? 'Muy bajo' : `${nf(n.p10)}–${nf(n.p90)}<small>g/L</small>`}</p>
-    <p class="est-sub">${low
-      ? 'El modelo ya no distingue una cifra. Eso no indica que puedas conducir.'
-      : `Lo más probable: <b>${nf(n.p50)} g/L</b> · ${peakTxt}`}</p>
+    <p class="range">${nf(n.p10)}–${nf(n.p90)}<small>g/L</small></p>
+    <p class="est-sub">Lo más probable: <b>${nf(n.p50)} g/L</b> (${nf(n.p50 / 10, 3)} % BAC) · ${trend}${!rising && n.p90 < 0.05 ? '. Que salga casi 0 no indica que puedas conducir.' : ''}</p>
     <p class="est-sub">${ep.fed ? `Marcado ${FED[ep.fed]}.` : 'Sin marcar si has comido: franja más ancha.'}</p>`;
 }
 
@@ -470,7 +470,7 @@ $('open-other').onclick = () => openDlg('d-other');
 $('open-reading').onclick = () => openDlg('d-reading');
 $('open-profile').onclick = () => openDlg('d-profile');
 $('open-pc').hidden = !HOSTED;
-$('open-pc').onclick = () => openDlg('d-pc');
+$('open-pc').onclick = () => { $('d-profile').close(); openDlg('d-pc'); };
 $('end-ep').onclick = () => {
   commit('/api/episode/end', { t: nowISO() }, 'cerrar episodio');
   toast('Episodio cerrado. La próxima bebida abre uno nuevo.');
