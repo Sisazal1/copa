@@ -11,6 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="Copa">
   <meta name="robots" content="noindex">
   <meta name="pulso-host" content="pages">
+  <meta name="pulso-pc" content="https://win-6i9re4hi640.taild4ed83.ts.net">
   <meta name="description" content="Registro rápido de bebidas y estimación experimental de alcohol en sangre.">
   <link rel="manifest" href="copa.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -64,6 +65,8 @@
 
     <section aria-labelledby="hist-h">
       <h2 id="hist-h">Episodios anteriores</h2>
+      <p class="hint">Debajo de cada uno, cómo dormiste esa noche según tu Garmin, frente a tus noches sin alcohol.</p>
+      <div id="imp-sum"></div>
       <div class="panel list" id="history"></div>
     </section>
   </main>
@@ -116,16 +119,17 @@
       </div>
       <p class="err" role="alert"></p>
       <div class="dlg-actions"><button value="cancel" formnovalidate class="btn ghost">Cancelar</button><button value="ok" class="btn primary">Guardar</button></div>
-      <button type="button" class="link-btn pc-link" id="open-pc" hidden>Copiar también en el PC (opcional)</button>
+      <p class="hint pc-state" id="pc-state" hidden></p>
+      <button type="button" class="link-btn pc-link" id="open-pc" hidden>Ajustes de la copia en el PC</button>
     </form>
   </dialog>
 
   <dialog id="d-pc" aria-labelledby="d-pc-h">
     <form method="dialog" class="dlg" id="f-pc" novalidate>
       <h2 id="d-pc-h">Conectar con el PC</h2>
-      <p class="hint">No hace falta para ver tu alcohol en sangre: eso sale siempre, también sin PC. Esto solo copia lo apuntado al panel del PC (necesita Tailscale encendido en el iPhone y el PC). Deja los dos campos vacíos para desconectar.</p>
+      <p class="hint">Ya viene configurado: no hace falta tocar nada. Lo apuntado se copia solo al PC cuando el iPhone tiene Tailscale encendido y el PC está despierto. La llave solo hace falta desde un aparato con otra cuenta. Deja los dos campos vacíos para desactivar la copia. Deja los dos campos vacíos para desconectar.</p>
       <label>Dirección de Tailscale<input name="url" type="url" inputmode="url" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://nombre-del-pc.xxxx.ts.net"></label>
-      <label>Llave<input name="key" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+      <label>Llave <span class="opt">(opcional)</span><input name="key" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
       <p class="err" role="alert"></p>
       <div class="dlg-actions"><button value="cancel" formnovalidate class="btn ghost">Cancelar</button><button value="ok" class="btn primary">Guardar</button></div>
     </form>
