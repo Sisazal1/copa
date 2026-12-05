@@ -266,3 +266,13 @@ body:not(.ready) main { visibility: hidden; }
 }
 
 @media (max-width: 359px) { .stage-sum { grid-template-columns: repeat(2, 1fr); row-gap: 14px; } }
+/* Llave de los datos cifrados (solo en la web publicada) */
+.llave { max-width: 520px; margin: 24px auto; display: grid; gap: 14px; }
+.llave h1 { font: 800 28px/1.15 var(--num); letter-spacing: -0.02em; margin: 0; }
+.llave form { display: grid; gap: 10px; }
+.llave label { color: var(--ink-2); font-size: 15px; }
+.llave input { font: 16px var(--text); min-height: 48px; border-radius: 12px; border: 1px solid var(--s3); background: var(--s2); color: var(--ink); padding: 0 12px; }
+.llave .btn { border: 0; border-radius: 14px; min-height: 48px; font: 600 16px var(--text); background: var(--ink); color: var(--bg); cursor: pointer; }
+.llave .err { color: #ff6961; font-size: 14px; margin: 0; }
+.llave .err:empty { display: none; }
+.llave a { color: var(--ink); }
