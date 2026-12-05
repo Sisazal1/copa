@@ -1,6 +1,9 @@
 // Copa: registrar bebidas en dos toques y ver la franja ESTIMADA, con o sin el PC.
-// El iPhone manda: guarda el episodio, calcula la estimación (bac.js) y envía cada cambio al PC (server.py) cuando puede.
+// En el PC (server.py) cada cambio se guarda también allí. En la web publicada todo vive en el iPhone: sin PC ni Tailscale,
+// y las noches de Garmin llegan cifradas (cifrado.js) para ver cómo dormiste tras cada episodio (impacto.js).
 import { simulate, summarize, grams, toGL, ms, GAP_H } from './bac.js';
+import { HOSTED, datos } from './cifrado.js';
+import { impact as impactOf, summary as summaryOf, episodeNights } from './impacto.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,12 +29,10 @@ const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 let S = read(SK, null);          // último estado que dio el PC
 let link = 'desconocido';        // 'ok' | 'sin-red' | 'llave' | 'solo'
-// Copia publicada (GitHub Pages): no hay PC detrás; si lo conectas, se le habla por su dirección de Tailscale con la llave.
-const HOSTED = !!document.querySelector('meta[name="pulso-host"]');
+// Copia publicada (GitHub Pages): no habla con el PC (Simón no quiere Tailscale, 5-dic). Lo apuntado queda en el iPhone.
 const PK = 'pulso-pc';
-// La copia publicada trae la dirección de Tailscale del PC: el iPhone entra con su cuenta de Tailscale, sin llave.
-const DEFAULT_PC = document.querySelector('meta[name="pulso-pc"]')?.content || '';
-let PC = read(PK, null) || (HOSTED && DEFAULT_PC ? { url: DEFAULT_PC, key: '' } : null);   // { url, key }
+let PC = null;                   // { url, key } — solo si algún día se vuelve a conectar desde «Tus datos»
+let BUNDLE = null;               // noches de Garmin y tu perfil, descifrados con tu llave (solo en la web publicada)
 const LK = 'pulso-copia';        // última vez que el PC recibió todo
 let toastTimer = 0;
 
@@ -109,6 +110,10 @@ function view() {
       if (ep?.drinks.some((d) => d.client_id && d.client_id === b.client_id)) continue;   // ya llegó al PC
       const d = { ...drinkFrom(b, V.presets), pending: op.qid };
       if (!ep || ep.end || (ep.drinks.length && ms(d.start) - ms(lastEnd(ep)) > GAP_H * 3600e3)) {
+        if (ep?.drinks.length && !ep.id) {   // el episodio anterior pasa al historial del iPhone
+          V.history = [{ id: null, start: ep.start, end: ep.end || lastEnd(ep), n: ep.drinks.length,
+            g: Math.round(ep.drinks.reduce((a, x) => a + grams(x.ml, x.abv), 0) * 10) / 10 }, ...(V.history || [])];
+        }
         ep = { id: null, start: d.start, end: null, fed: null, drinks: [], readings: [] };
       }
       ep.drinks.push(d);
@@ -128,6 +133,9 @@ function view() {
       V.profile = { sex: b.sex, age: b.age, height: b.height, weight: b.weight };
     }
   }
+  if (!V.profile && BUNDLE?.profile) V.profile = BUNDLE.profile;   // tus datos del PC, sin volver a escribirlos
+  // 4 h sin bebidas cierran el episodio también cuando solo existe en el iPhone
+  if (ep && !ep.end && ep.drinks.length && Date.now() - ms(lastEnd(ep)) > GAP_H * 3600e3) ep.end = lastEnd(ep);
   if (ep) {
     ep.drinks.sort((a, b) => a.start.localeCompare(b.start));
     ep.open = !ep.end;
@@ -401,8 +409,19 @@ function summaryHtml(sm) {
   }).join('')}</ul><p class="hint">Es una asociación: esas noches también puede influir dormir tarde, el ejercicio o estar enfermo.</p></div>`;
 }
 function history(V) {
-  const past = (V.history || []).filter((h) => !(V.episode?.open && h.id === V.episode.id));
-  $('imp-sum').innerHTML = summaryHtml(V.impact_summary);
+  const ep = V.episode;
+  let past = (V.history || []).filter((h) => !(ep?.open && h.id != null && h.id === ep.id));
+  if (ep && !ep.open && ep.drinks.length && !past.some((h) => h.start === ep.start)) {
+    past = [{ id: ep.id, start: ep.start, end: ep.end, n: ep.drinks.length, g: Math.round(ep.grams * 10) / 10 }, ...past];
+  }
+  let sum = V.impact_summary;
+  if (BUNDLE?.daily) {            // web publicada: lo calcula el iPhone con tus noches de Garmin
+    const skip = episodeNights(BUNDLE.daily, past);
+    past = past.map((h) => ({ ...h, impact: h.impact || impactOf(BUNDLE.daily, h, skip) }));
+    sum = summaryOf(BUNDLE.daily, past);
+  }
+  $('imp-sum').innerHTML = HOSTED && !BUNDLE
+    ? '<p class="hint">Para ver cómo dormiste después, abre <a href="./">Pulso</a> una vez y pega tu llave.</p>' : summaryHtml(sum);
   $('history').innerHTML = past.length
     ? past.map((h) => `<div class="drink hist"><strong>${esc(dlong(h.start))}</strong>
         <span class="meta">${hhmm(h.start)}${h.end ? `–${hhmm(h.end)}` : ''} · ${h.n} ${h.n === 1 ? 'bebida' : 'bebidas'} · ${nf(h.g || 0, 0)} g de alcohol</span>${impactHtml(h.impact)}</div>`).join('')
@@ -501,8 +520,9 @@ wire('d-pc', (f) => {
 $('open-other').onclick = () => openDlg('d-other');
 $('open-reading').onclick = () => openDlg('d-reading');
 $('open-profile').onclick = () => openDlg('d-profile');
-$('open-pc').hidden = !HOSTED;
-$('pc-state').hidden = !HOSTED;
+$('open-pc').hidden = true;      // sin copia al PC desde el iPhone (no Tailscale)
+$('pc-state').hidden = true;
+if (HOSTED) datos().then((r) => { if (r.estado === 'ok') { BUNDLE = r.datos; render(); } });
 $('open-pc').onclick = () => { $('d-profile').close(); openDlg('d-pc'); };
 $('end-ep').onclick = () => {
   commit('/api/episode/end', { t: nowISO() }, 'cerrar episodio');
