@@ -96,3 +96,12 @@ dialog::backdrop { background: #000c; }
 @media (max-width: 359px) { .three { grid-template-columns: 1fr 1fr; } }
 .pc-link { display: block; margin: 14px auto 0; }
 .pc-link[hidden] { display: none; }
+/* Fase 2: noche siguiente frente a tu normal */
+.drink.hist > * { grid-column: 1 / -1; }
+.imp-note { margin-top: 10px; font-size: 14px; color: var(--ink-2); }
+.imp { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 8px; }
+.imp li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.imp li b { font-weight: 600; text-align: right; }
+.imp .imp-base { grid-column: 1 / -1; font-size: 13px; color: var(--ink-2); }
+.imp .imp-peor .imp-base { color: var(--warn); }
+.imp-sum { margin: 12px 0; }
