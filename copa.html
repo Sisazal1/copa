@@ -31,7 +31,6 @@
   <main id="main" class="copa">
     <p class="notice" role="note">Estimación experimental a partir de lo que registras. La banda no mide alcohol y esto no sirve para saber si puedes conducir.</p>
     <p class="sync" id="sync" role="status" hidden></p>
-    <button type="button" class="link-btn pc-link" id="open-pc" hidden>Conectar con el PC</button>
 
     <section class="est" aria-labelledby="est-h">
       <div id="est" aria-live="polite"><p class="muted">Cargando…</p></div>
@@ -117,13 +116,14 @@
       </div>
       <p class="err" role="alert"></p>
       <div class="dlg-actions"><button value="cancel" formnovalidate class="btn ghost">Cancelar</button><button value="ok" class="btn primary">Guardar</button></div>
+      <button type="button" class="link-btn pc-link" id="open-pc" hidden>Copiar también en el PC (opcional)</button>
     </form>
   </dialog>
 
   <dialog id="d-pc" aria-labelledby="d-pc-h">
     <form method="dialog" class="dlg" id="f-pc" novalidate>
       <h2 id="d-pc-h">Conectar con el PC</h2>
-      <p class="hint">Opcional. Con Tailscale activo y el PC encendido, lo que apuntes aquí se copia al PC. Sin esto, Copa funciona igual solo en el iPhone. Deja los dos campos vacíos para desconectar.</p>
+      <p class="hint">No hace falta para ver tu alcohol en sangre: eso sale siempre, también sin PC. Esto solo copia lo apuntado al panel del PC (necesita Tailscale encendido en el iPhone y el PC). Deja los dos campos vacíos para desconectar.</p>
       <label>Dirección de Tailscale<input name="url" type="url" inputmode="url" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://nombre-del-pc.xxxx.ts.net"></label>
       <label>Llave<input name="key" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
       <p class="err" role="alert"></p>
